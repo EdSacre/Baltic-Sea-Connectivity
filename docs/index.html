@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Baltic Connectivity Explorer</title>
+<title>Connectivity in the Baltic Sea</title>
 <meta name="description" content="Interactive connectivity maps (source and sink strength, settlers, dispersal distances) for fish, invertebrate and macrophyte species in the Baltic Sea.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%230f766e'/%3E%3Cpath d='M16 9l6 3.5v7L16 23l-6-3.5v-7z' fill='%23a7f3d0'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -26,6 +26,7 @@
   --fish: #2f6fde;
   --invertebrates: #d9822b;
   --macrophytes: #2e9e5b;
+  --infauna: #d9822b; --epibenthic: #b23a8f; --macroalgae: #2e9e5b; --plants: #8a9a1b;
   --danger: #c2410c;
   --radius: 10px;
   color-scheme: light;
@@ -36,6 +37,7 @@
     --border: #26313c; --border-strong: #34414e; --accent: #2dd4bf; --accent-soft: #123532; --accent-text: #5eead4;
     --hover: #1e2832; --sel: #143532; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
     --fish: #6aa0ff; --invertebrates: #f0a35a; --macrophytes: #56c98a; --danger: #fb923c;
+    --infauna: #f0a35a; --epibenthic: #e27ac4; --macroalgae: #56c98a; --plants: #c3d45a;
     color-scheme: dark;
   }
 }
@@ -44,6 +46,7 @@
   --border: #26313c; --border-strong: #34414e; --accent: #2dd4bf; --accent-soft: #123532; --accent-text: #5eead4;
   --hover: #1e2832; --sel: #143532; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
   --fish: #6aa0ff; --invertebrates: #f0a35a; --macrophytes: #56c98a; --danger: #fb923c;
+  --infauna: #f0a35a; --epibenthic: #e27ac4; --macroalgae: #56c98a; --plants: #c3d45a;
   color-scheme: dark;
 }
 
@@ -67,7 +70,7 @@ button { font: inherit; color: inherit; }
 }
 .brand { padding: 16px 16px 10px; display: flex; align-items: flex-start; gap: 10px; }
 .brand svg { flex: none; margin-top: 2px; }
-.brand h1 { font-size: 15px; margin: 0; letter-spacing: -.01em; font-weight: 650; }
+.brand h1 { font-size: 15px; margin: 0; letter-spacing: -.01em; font-weight: 650; text-wrap: balance; }
 .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
 .brand .spacer { flex: 1; }
 .icon-btn {
@@ -103,7 +106,9 @@ kbd {
 .chip[aria-pressed="true"] .n { color: inherit; opacity: .75; }
 .chip.small { height: 22px; padding: 0 7px; font-size: 11px; border-radius: 11px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
-.g-fish { background: var(--fish); } .g-invertebrates { background: var(--invertebrates); } .g-macrophytes { background: var(--macrophytes); } .g-unknown { background: var(--faint); }
+.g-fish { background: var(--fish); } .g-invertebrates { background: var(--invertebrates); } .g-macrophytes { background: var(--macrophytes); }
+.g-infauna { background: var(--infauna); } .g-epibenthic-invertebrates { background: var(--epibenthic); }
+.g-macroalgae { background: var(--macroalgae); } .g-aquatic-plants-charophytes { background: var(--plants); } .g-unknown { background: var(--faint); }
 details.more > summary { cursor: pointer; list-style: none; font-size: 12px; color: var(--muted); user-select: none; display: inline-flex; align-items: center; gap: 4px; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary svg { width: 12px; height: 12px; transition: transform .15s; }
@@ -148,6 +153,9 @@ details.more .chips { margin-top: 6px; }
 #panel { top: 12px; right: 12px; width: 344px; max-height: calc(100% - 52px); display: flex; flex-direction: column; overflow: hidden; }
 #panel header { display: flex; align-items: center; padding: 9px 8px 9px 14px; gap: 6px; border-bottom: 1px solid var(--border); flex: none; }
 #spname { font-size: 18px; font-style: italic; font-weight: 600; margin: 0; letter-spacing: -.01em; line-height: 1.2; flex: 1; min-width: 0; overflow-wrap: break-word; }
+#spname.mean { font-style: normal; }
+#meansBox { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.g-all { background: var(--text); }
 #spname.long { font-size: 15px; }   /* species pairs such as "Coccotylus truncatus/Phyllophora pseudoceranoides" */
 #panel header .acts { display: flex; gap: 0; flex: none; }
 #panelToggle svg { transition: transform .15s; }
@@ -176,7 +184,7 @@ details.more .chips { margin-top: 6px; }
 .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 1px 8px; height: 21px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
 .tag b { color: var(--text); font-weight: 600; }
 #spdesc { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
-#spdesc[hidden], #spsv[hidden] { display: none; }
+#spdesc[hidden], #spsv[hidden], #spinfo .ph[hidden], #meansBox[hidden] { display: none; }
 #spcr { color: var(--faint); font-size: 10.5px; margin-top: 8px; line-height: 1.35; overflow-wrap: anywhere; }
 #spcr:empty { display: none; }
 #spcr a { color: inherit; }
@@ -213,6 +221,8 @@ details.more .chips { margin-top: 6px; }
 .vbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 :root[data-theme="dark"] .vbtn[aria-pressed="true"] { color: #062b28; }
 .vbtn.wide { grid-column: span 2; }
+.vbtn:disabled { opacity: .35; cursor: not-allowed; background: var(--panel); color: var(--faint); }
+.vl.off { color: var(--faint); }
 #vardesc { color: var(--muted); font-size: 12px; margin-top: 8px; }
 #vardesc code { font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); padding: 0 4px; border-radius: 4px; color: var(--text); }
 
@@ -225,6 +235,7 @@ details.more .chips { margin-top: 6px; }
 .seg + .seg { margin-top: 6px; }
 
 .cm-row { display: flex; gap: 6px; }
+.seg[hidden], .hint[hidden], .flabel[hidden], #meanScale[hidden] { display: none; }
 .cm-btn {
   flex: 1; height: 32px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--panel); cursor: pointer;
   display: flex; align-items: center; gap: 8px; padding: 0 8px;
@@ -320,7 +331,7 @@ window.CMAP = {
     <div class="brand">
       <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7-12-7V9z" fill="var(--accent)"/><path d="M16 9l6 3.5v7L16 23l-6-3.5v-7z" fill="var(--panel)" opacity=".85"/></svg>
       <div>
-        <h1>Baltic Connectivity Explorer</h1>
+        <h1>Connectivity in the Baltic Sea</h1>
         <p id="subtitle">Species connectivity on a 3 km hex grid</p>
       </div>
       <span class="spacer"></span>
@@ -337,6 +348,10 @@ window.CMAP = {
       <kbd>/</kbd>
     </div>
     <div class="filters">
+      <div id="meansBox" hidden>
+        <div class="flabel">Group means</div>
+        <div class="chips" id="meanChips"></div>
+      </div>
       <div>
         <div class="flabel">Group</div>
         <div class="chips" id="groupChips"></div>
@@ -403,6 +418,11 @@ window.CMAP = {
             </button>
           </div>
           <div class="cm-pop" id="cmPop" role="listbox" hidden></div>
+          <div id="meanScale" hidden>
+          <div class="flabel" style="margin-top:12px">Group-mean colour scale</div>
+          <div class="seg" id="scaleSeg"></div>
+          <div class="hint" id="scaleHint"></div>
+          </div>
         </div>
         <div class="sect">
           <div class="flabel">Map</div>
@@ -461,28 +481,24 @@ window.CMAP = {
 // Human-readable descriptions of the GeoPackage columns. Columns that are
 // not listed here still work; they get a label derived from their name.
 const COLUMN_INFO = {
-  source_strength:       { label: 'Source strength', desc: 'Total strength of the connections leaving this cell – its importance as a source of propagules.' },
-  source_strength_tukey: { label: 'Source strength (Tukey)', desc: 'Source strength with extreme outliers capped at a Tukey fence, which gives better contrast where a few cells dominate.' },
-  sink_strength:         { label: 'Sink strength', desc: 'Total strength of the connections arriving in this cell – its importance as a sink (receiving area).' },
-  sink_strength_tukey:   { label: 'Sink strength (Tukey)', desc: 'Sink strength with extreme outliers capped at a Tukey fence, which gives better contrast where a few cells dominate.' },
+  source_strength_tukey: { label: 'Source strength', desc: 'Total strength of the connections leaving this cell – its importance as a source of propagules. Outlier values above Tukey’s outlier fence have been truncated to the fence.' },
+  sink_strength_tukey:   { label: 'Sink strength', desc: 'Total strength of the connections arriving in this cell – its importance as a sink (receiving area). Outlier values above Tukey’s outlier fence have been truncated to the fence.' },
   source_settlers:       { label: 'Settlers exported', desc: 'Settlers originating from this cell, i.e. propagules released here that settle successfully.' },
   sink_settlers:         { label: 'Settlers received', desc: 'Settlers arriving in this cell from all origin cells.' },
   source_n_dest:         { label: 'Destination cells', desc: 'Number of distinct cells reached by settlers released in this cell.' },
   sink_n_origin:         { label: 'Origin cells', desc: 'Number of distinct cells supplying settlers to this cell.' },
   source_mean_dist:      { label: 'Mean dispersal distance (source)', unit: 'km', desc: 'Mean distance from this cell to where its settlers end up, weighted by the number of settlers.' },
   sink_mean_dist:        { label: 'Mean dispersal distance (sink)', unit: 'km', desc: 'Mean distance travelled by the settlers arriving in this cell, weighted by the number of settlers.' },
-  source_dist_plain:     { label: 'Mean distance, unweighted (source)', unit: 'km', desc: 'Unweighted mean distance from this cell to the cells it connects to.' },
-  sink_dist_plain:       { label: 'Mean distance, unweighted (sink)', unit: 'km', desc: 'Unweighted mean distance from this cell to the cells that supply it.' }
 };
 // Rows of the variable grid: each row pairs a source column with a sink column.
 const METRIC_ROWS = [
-  { label: 'Strength (Tukey)',   source: 'source_strength_tukey', sink: 'sink_strength_tukey' },
-  { label: 'Strength',           source: 'source_strength',       sink: 'sink_strength' },
+  { label: 'Strength',           source: 'source_strength_tukey', sink: 'sink_strength_tukey' },
   { label: 'Settlers',           source: 'source_settlers',       sink: 'sink_settlers' },
   { label: 'Connected cells',    source: 'source_n_dest',         sink: 'sink_n_origin' },
-  { label: 'Mean distance',      source: 'source_mean_dist',      sink: 'sink_mean_dist' },
-  { label: 'Unweighted distance',source: 'source_dist_plain',     sink: 'sink_dist_plain' }
+  { label: 'Mean distance',      source: 'source_mean_dist',      sink: 'sink_mean_dist' }
 ];
+// columns without a source/sink pair get a row of their own, below the pairs, in this order
+const SINGLE_ORDER = [];
 
 // Colour schemes: concatenated 6-digit hex stops (viridisLite / ColorBrewer).
 const COLORMAPS = [
@@ -747,9 +763,21 @@ const COL_BY_ID = Object.fromEntries(COLS.map(c => [c.id, c]));
 
 const SPECIES = M.species.slice().sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
 const SP_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
-const GROUP_LABEL = { fish: 'Fish', invertebrates: 'Invertebrates', macrophytes: 'Macrophytes' };
+// group means (products/connectivity_means): shown like a species, but only have the two strength columns
+const MEANS = (M.means || []).map(m => Object.assign({ isMean: true }, m));
+for (const m of MEANS) SP_BY_ID[m.id] = m;
+const isMeanId = id => !!(SP_BY_ID[id] && SP_BY_ID[id].isMean);
+// "Mean source strength" while a group mean is shown
+const colLabel = (col, sp) => sp && sp.isMean ? `Mean ${col.label.charAt(0).toLowerCase()}${col.label.slice(1)}` : col.label;
+// species groups: the "broad_group" names from the manifest (WP3_species_list_groups_revised.csv);
+// the original species groups are still used to arrange the archetype filter
+const GROUP_LABEL = Object.assign({ fish: 'Fish', invertebrates: 'Invertebrates', macrophytes: 'Macrophytes' }, M.groups || {});
 const GROUP_SINGULAR = { fish: 'Fish', invertebrates: 'Invertebrate', macrophytes: 'Macrophyte' };
 const groupLabel = g => GROUP_LABEL[g] || prettify(g);
+const groupSingular = g => GROUP_SINGULAR[g] || groupLabel(g);
+// fixed order for the group chips (others follow alphabetically)
+const GROUP_ORDER = ['fish', 'infauna', 'epibenthic-invertebrates', 'macroalgae', 'aquatic-plants-charophytes'];
+const groupRank = g => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? GROUP_ORDER.length : i; };
 const mobilityLabel = m => m === 'mobile' ? 'Mobile' : m === 'non-mobile' ? 'Non-mobile' : prettify(m);
 
 /* =====================================================================
@@ -771,14 +799,18 @@ function decodeSpecies(id, meta, b64) {
   }
   if (c !== n) throw new Error(`Corrupt data for ${id} (${c} != ${n})`);
   const raw = meta.q.map((_, k) => new Uint16Array(bytes.buffer, bytes.byteOffset + NBYTES_MASK + k * n * 2, n));
+  // files with their own column list (group means) map manifest column k to their column; -1 = absent
+  const local = meta.cols ? M.columns.map(c => meta.cols.indexOf(c.id)) : M.columns.map((_, k) => k);
   const vals = [], stats = [];
   let pos = null, lonlatBox = null;
   const sp = {
     id, n, gidx,
+    has(k) { return local[k] >= 0; },
     // decoded values of column k (Float64Array, cached)
     values(k) {
       if (vals[k]) return vals[k];
-      const [mode, mn, mx] = meta.q[k], q = raw[k], out = new Float64Array(n);
+      if (local[k] < 0) return (vals[k] = new Float64Array(n).fill(NaN));
+      const [mode, mn, mx] = meta.q[local[k]], q = raw[local[k]], out = new Float64Array(n);
       const lmn = Math.log(mn || 1), dl = Math.log(mx || 1) - lmn;
       for (let i = 0; i < n; i++) {
         const x = q[i];
@@ -829,7 +861,9 @@ function loadSpecies(id) {
       try { resolve(decodeSpecies(id, meta, b64)); } catch (err) { reject(err); }
     };
     s.async = true;
-    s.src = `data/species/${encodeURIComponent(id)}.js${httpVersion}`;
+    const info = SP_BY_ID[id];
+    s.src = info && info.file ? `data/${info.file.split('/').map(encodeURIComponent).join('/')}.js${httpVersion}`
+      : `data/species/${encodeURIComponent(id)}.js${httpVersion}`;
     s.onload = () => { s.remove(); if (!done) { delete window.CMAP.pending[id]; reject(new Error(`Invalid data file for ${id}`)); } };
     s.onerror = () => { s.remove(); delete window.CMAP.pending[id]; reject(new Error(`Could not load data for ${id}`)); };
     document.head.appendChild(s);
@@ -1047,7 +1081,8 @@ const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
 const state = {
   species: null,
   col: 'source_strength_tukey',
-  cmap: 'RdYlBu', reverse: false,   // colours always run linearly from the species' min to max
+  cmap: 'RdYlBu', reverse: false,
+  scale: 'continuous',                 // group means only: 'continuous' (linear) or 'jenks' (JENKS_K classes)
   basemap: 'light',
   exportArea: 'baltic', exportLegend: 'on', exportFormat: 'png', exportScale: 2,
   theme: null,              // null = follow system
@@ -1065,6 +1100,7 @@ const hashParams = new URLSearchParams(location.hash.slice(1));
   if (h.has('v') && COL_BY_ID[h.get('v')]) state.col = h.get('v');
   if (h.has('cm') && CMAP_STOPS[h.get('cm')]) state.cmap = h.get('cm');
   if (h.get('rev') === '1') state.reverse = true;
+  if (h.get('sc') === 'jenks') state.scale = 'jenks';
   const bm = BASEMAPS[h.get('bm')];
   if (bm && !bm.hidden) state.basemap = h.get('bm');
 })(hashParams);
@@ -1195,15 +1231,62 @@ function initMap() {
    Colour scaling
    ===================================================================== */
 let current = null;              // decoded data of the species on the map
+// colours run linearly from min to max (group means: from 0); group means can instead use Jenks classes
+const JENKS_K = 10;
 const tBuf = { arr: new Float32Array(0) };
 
 // colour range: always the selected species' own min – max, on a linear scale
 function domainFor(sp, col) {
   const s = sp.stats(col.k);
-  let lo = s.m ? s.min : 0, hi = s.m ? s.max : 1;
+  // group means start at 0 (cells without any species of the group are 0)
+  let lo = SP_BY_ID[sp.id] && SP_BY_ID[sp.id].isMean ? 0 : s.m ? s.min : 0, hi = s.m ? s.max : 1;
   if (!(hi > lo)) hi = lo + (Math.abs(lo) || 1);
   return { lo, hi };
 }
+
+/* Jenks natural breaks (Fisher–Jenks dynamic programme) on sorted values; returns k+1 class limits
+   [min, upper limit of class 1, …, max]. Large maps use an evenly spaced sample of the sorted values
+   (quantiles), which gives practically the same breaks and keeps it fast. */
+const JENKS_SAMPLE = 2000;
+function jenksBreaks(sorted, k) {
+  const m = sorted.length;
+  if (!m) return null;
+  const n = Math.min(m, JENKS_SAMPLE), data = new Float64Array(n);
+  for (let i = 0; i < n; i++) data[i] = sorted[n === m ? i : Math.round(i * (m - 1) / (n - 1))];
+  k = Math.max(1, Math.min(k, n));
+  const K = k + 1, lower = new Int32Array((n + 1) * K), vari = new Float64Array((n + 1) * K);
+  for (let j = 1; j <= k; j++) { lower[K + j] = 1; for (let i = 2; i <= n; i++) vari[i * K + j] = Infinity; }
+  for (let l = 2; l <= n; l++) {
+    let s1 = 0, s2 = 0, w = 0, v = 0;
+    for (let mm = 1; mm <= l; mm++) {
+      const i3 = l - mm + 1, val = data[i3 - 1];
+      s2 += val * val; s1 += val; w++;
+      v = s2 - s1 * s1 / w;
+      const i4 = i3 - 1;
+      if (i4 !== 0) {
+        for (let j = 2; j <= k; j++) {
+          const c = v + vari[i4 * K + j - 1];
+          if (vari[l * K + j] >= c) { lower[l * K + j] = i3; vari[l * K + j] = c; }
+        }
+      }
+    }
+    lower[l * K + 1] = 1; vari[l * K + 1] = v;
+  }
+  const br = new Array(k + 1);
+  br[0] = data[0]; br[k] = data[n - 1];
+  for (let c = k, kk = n; c >= 2; c--) { const id = lower[kk * K + c] - 2; br[c - 1] = data[Math.max(0, id)]; kk = lower[kk * K + c] - 1; }
+  return br;
+}
+const breakCache = new Map();    // "id|col|k" -> breaks
+function breaksFor(sp, col, k) {
+  const key = `${sp.id}|${col.id}|${k}`;
+  if (!breakCache.has(key)) {
+    if (breakCache.size > 200) breakCache.clear();
+    breakCache.set(key, jenksBreaks(sp.stats(col.k).sorted, k));
+  }
+  return breakCache.get(key);
+}
+let currentBreaks = null;        // class limits of the map on screen (null = continuous scale)
 
 function recompute() {
   const sp = current; if (!sp) return;
@@ -1211,6 +1294,23 @@ function recompute() {
   const v = sp.values(col.k), n = sp.n;
   if (tBuf.arr.length < n) tBuf.arr = new Float32Array(Math.max(n, 1024));
   const t = tBuf.arr.subarray(0, n);
+  // Jenks classes are only offered for group means; species maps are always continuous
+  currentBreaks = state.scale === 'jenks' && SP_BY_ID[sp.id] && SP_BY_ID[sp.id].isMean ? breaksFor(sp, col, JENKS_K) : null;
+  if (currentBreaks) {
+    // class c (0-based) of K gets the colour at c / (K - 1): the full colour scheme, in K steps
+    const br = currentBreaks, K = br.length - 1;
+    for (let i = 0; i < n; i++) {
+      const x = v[i];
+      if (x !== x) { t[i] = NaN; continue; }
+      let c = 0; while (c < K - 1 && x > br[c + 1]) c++;
+      t[i] = K > 1 ? c / (K - 1) : 0.5;
+    }
+    layer.setValues(sp.gidx, t);
+    map && map.triggerRepaint();
+    drawLegend(col);
+    renderCell();
+    return;
+  }
   const dom = domainFor(sp, col), lo = dom.lo, d = dom.hi - dom.lo;
   for (let i = 0; i < n; i++) {
     const x = v[i];
@@ -1228,9 +1328,33 @@ function recompute() {
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 // colour bar labelled Low / Medium / High (values are relative within the species), in CSS pixels of ctx;
 // shared by the panel legend and the image export
+const nfBreak = new Intl.NumberFormat('en', { maximumSignificantDigits: 2, notation: 'compact' });
 function paintColourBar(ctx, x0, y, bw, textCol, lineCol) {
   const barH = 14, lut = layer.lut;
   const colourAt = t => { const i = Math.round(clamp(t, 0, 1) * 255) * 4; return `rgb(${lut[i]},${lut[i + 1]},${lut[i + 2]})`; };
+  if (currentBreaks) {
+    // Jenks classes: one box per class, class limits underneath (labels that would overlap are skipped)
+    const br = currentBreaks, K = br.length - 1, w = bw / K;
+    for (let c = 0; c < K; c++) { ctx.fillStyle = colourAt(K > 1 ? c / (K - 1) : 0.5); ctx.fillRect(x0 + c * w, y, w + 0.5, barH); }
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 1;
+    for (let c = 1; c < K; c++) { ctx.beginPath(); ctx.moveTo(Math.round(x0 + c * w) + 0.5, y); ctx.lineTo(Math.round(x0 + c * w) + 0.5, y + barH); ctx.stroke(); }
+    ctx.strokeRect(x0 + 0.5, y + 0.5, bw - 1, barH - 1);
+    ctx.font = `10.5px ${FONT}`; ctx.textBaseline = 'top'; ctx.fillStyle = textCol;
+    const ly = y + barH + 5, labels = [];
+    for (let c = 0; c <= K; c++) {
+      const text = nfBreak.format(br[c]), tw = ctx.measureText(text).width, cx = x0 + c * w;
+      const left = c === 0 ? cx : c === K ? cx - tw : cx - tw / 2;
+      labels.push({ text, left, right: left + tw, keep: c === 0 || c === K });
+    }
+    let lastRight = -Infinity;
+    const lastLeft = labels[K].left;
+    for (const l of labels) {
+      if (!l.keep && (l.left < lastRight + 4 || l.right > lastLeft - 4)) continue;
+      ctx.textAlign = 'left'; ctx.fillText(l.text, l.left, ly); lastRight = l.right;
+    }
+    ctx.textAlign = 'left';
+    return;
+  }
   for (let px = 0; px < bw; px++) { ctx.fillStyle = colourAt(px / (bw - 1)); ctx.fillRect(x0 + px, y, 1.2, barH); }
   ctx.strokeStyle = lineCol; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y + 0.5, bw - 1, barH - 1);
   ctx.font = `11.5px ${FONT}`; ctx.textBaseline = 'top'; ctx.fillStyle = textCol;
@@ -1245,7 +1369,7 @@ const legCanvas = $('legCanvas');
 let lastLegend = null;
 function drawLegend(col) {
   lastLegend = [col];
-  $('legTitle').textContent = col.label;
+  $('legTitle').textContent = colLabel(col, current && SP_BY_ID[current.id]);
   $('legUnit').textContent = col.unit ? `(${col.unit})` : '';
 
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -1291,7 +1415,13 @@ function selectSpecies(id, opts = {}) {
       if (state.species !== id) return;      // user moved on meanwhile
       setLoading(false);
       current = d;
-      recompute();
+      syncVarAvailability();
+      // group means only have strength: keep source/sink, switch the variable to strength
+      if (!d.has(COL_BY_ID[state.col].k)) {
+        const alt = /^sink_/.test(state.col) ? 'sink_strength_tukey' : 'source_strength_tukey';
+        const fallback = COL_BY_ID[alt] && d.has(COL_BY_ID[alt].k) ? alt : COLS.find(c => d.has(c.k)).id;
+        setColumn(fallback);   // also recomputes
+      } else { setColumn(state.col); }
       schedulePrefetch(opts.dir || 1);
     }, err => {
       if (state.species !== id) return;
@@ -1327,14 +1457,36 @@ function step(delta, repeat) {
   if (vis[j] !== state.species) selectSpecies(vis[j], { repeat, dir: delta });
 }
 
+function renderMeanCard(sp) {
+  const who = sp.group === 'all' ? 'all species' : `${groupLabel(sp.group).toLowerCase()} species`;
+  $('spname').textContent = sp.name === 'All species' ? 'All species' : sp.name;
+  $('spname').classList.add('mean'); $('spname').classList.remove('long');
+  document.title = `${sp.name} (group mean) – Connectivity in the Baltic Sea`;
+  $('spph').hidden = true; $('spsv').hidden = true; $('spcr').innerHTML = ''; $('spcr').title = '';
+  const com = $('spcom'); com.textContent = 'Group mean'; com.classList.remove('missing');
+  $('sptags').innerHTML = [
+    `<span class="tag"><span class="dot g-${escapeHtml(sp.group)}"></span><b>${escapeHtml(sp.group === 'all' ? 'All groups' : groupLabel(sp.group))}</b></span>`
+  ].join('');
+  const d = $('spdesc');
+  d.textContent = `Mean connectivity strength in each cell across ${who}, calculated from each species’ strength with outlier values above Tukey’s outlier fence truncated. Cells where none of these species occur are 0. The colours run linearly from 0 to the highest mean (Group-mean colour scale, below the colour scheme, also offers Jenks classes).`;
+  d.hidden = false;
+}
+function syncMeanChips() {
+  for (const b of $('meanChips').children) b.setAttribute('aria-pressed', b.dataset.id === state.species);
+}
 function renderSpeciesCard(sp) {
+  syncMeanChips();
+  syncMeanScale();
+  if (sp.isMean) { renderMeanCard(sp); return; }
+  $('spph').hidden = false;
+  $('spname').classList.remove('mean');
   // allow a line break after the "/" in species pairs
   $('spname').textContent = sp.name.replace(/\//g, '/​');
   $('spname').classList.toggle('long', sp.name.length > 24);
-  document.title = `${sp.name} – Baltic Connectivity Explorer`;
+  document.title = `${sp.name} – Connectivity in the Baltic Sea`;
   const a = M.archetypes[sp.archetype] || null;
   const tags = [];
-  tags.push(`<span class="tag"><span class="dot g-${escapeHtml(sp.group)}"></span><b>${escapeHtml(GROUP_SINGULAR[sp.group] || prettify(sp.group))}</b></span>`);
+  tags.push(`<span class="tag"><span class="dot g-${escapeHtml(sp.group)}"></span><b>${escapeHtml(groupSingular(sp.group))}</b></span>`);
   tags.push(`<span class="tag">${escapeHtml(mobilityLabel(sp.mobility))}</span>`);
   if (sp.archetype) tags.push(`<span class="tag" title="Archetype">${escapeHtml(sp.archetype)}${a && a.matrix ? ` · ${escapeHtml(a.matrix)}` : ''}</span>`);
   if (a && a.dispersal) {
@@ -1438,11 +1590,25 @@ function scrollRowIntoView(row) {
   else if (bottom > list.scrollTop + list.clientHeight - 4) list.scrollTop = bottom - list.clientHeight + 4;
 }
 
+function buildMeanChips() {
+  if (!MEANS.length) return;
+  const mc = $('meanChips'), rank = m => m.group === 'all' ? -1 : groupRank(m.group);
+  for (const m of MEANS.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))) {
+    const b = document.createElement('button');
+    b.className = 'chip small'; b.dataset.id = m.id; b.setAttribute('aria-pressed', 'false');
+    b.title = `Map of the mean connectivity strength across ${m.group === 'all' ? 'all species' : groupLabel(m.group).toLowerCase() + ' species'}`;
+    b.innerHTML = `<span class="dot g-${escapeHtml(m.group)}"></span>${escapeHtml(m.name)}`;
+    b.onclick = () => { selectSpecies(m.id); if (window.innerWidth <= 860) $('app').classList.remove('side-open'); };
+    mc.appendChild(b);
+  }
+  $('meansBox').hidden = false;
+}
 function buildFilters() {
+  buildMeanChips();
   const groups = {};
   for (const s of SPECIES) groups[s.group] = (groups[s.group] || 0) + 1;
   const gc = $('groupChips');
-  for (const g of Object.keys(groups).sort()) {
+  for (const g of Object.keys(groups).sort((a, b) => groupRank(a) - groupRank(b) || groupLabel(a).localeCompare(groupLabel(b)))) {
     const b = document.createElement('button');
     b.className = 'chip'; b.dataset.g = g; b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<span class="dot g-${escapeHtml(g)}"></span>${escapeHtml(groupLabel(g))}<span class="n">${groups[g]}</span>`;
@@ -1451,9 +1617,9 @@ function buildFilters() {
   }
   makeSeg('mobSeg', [['all', 'All'], ['mobile', 'Mobile'], ['non-mobile', 'Non-mobile']], state.mobility, v => { state.mobility = v; applyFilters(); });
 
-  // archetype chips, grouped by species group
+  // archetype chips, grouped by the original species group (fish, invertebrates, macrophytes)
   const arch = {};
-  for (const s of SPECIES) if (s.archetype) { (arch[s.group] = arch[s.group] || {}); arch[s.group][s.archetype] = (arch[s.group][s.archetype] || 0) + 1; }
+  for (const s of SPECIES) if (s.archetype) { const ag = s.arch_group || s.group; (arch[ag] = arch[ag] || {}); arch[ag][s.archetype] = (arch[ag][s.archetype] || 0) + 1; }
   const ac = $('archChips');
   for (const g of Object.keys(arch).sort()) {
     const wrap = document.createElement('div'); wrap.className = 'arch-group';
@@ -1534,7 +1700,8 @@ function buildVarGrid() {
     rows.push({ label: r.label, source: s, sink: k }); if (s) used.add(s); if (k) used.add(k);
   }
   // any columns not covered above (e.g. new columns in the GeoPackages)
-  for (const c of COLS) {
+  const rank = id => { const i = SINGLE_ORDER.indexOf(id); return i < 0 ? SINGLE_ORDER.length : i; };
+  for (const c of COLS.slice().sort((a, b) => rank(a.id) - rank(b.id))) {
     if (used.has(c.id)) continue;
     const m = c.id.match(/^source_(.+)$/), partner = m && COL_BY_ID['sink_' + m[1]];
     if (m && partner && !used.has(partner.id)) { rows.push({ label: prettify(m[1]), source: c.id, sink: partner.id }); used.add(c.id); used.add(partner.id); }
@@ -1557,11 +1724,25 @@ function buildVarGrid() {
 }
 function setColumn(id) {
   if (!COL_BY_ID[id]) return;
+  const col = COL_BY_ID[id];
+  if (current && !current.has(col.k)) return;      // not available for this map (group means)
   state.col = id;
   for (const [c, b] of Object.entries(varButtons)) b.setAttribute('aria-pressed', c === id);
-  const col = COL_BY_ID[id];
-  $('vardesc').innerHTML = `${escapeHtml(col.desc || col.label)} <code>${escapeHtml(col.id)}</code>`;
+  const sp = current && SP_BY_ID[current.id];
+  if (sp && sp.isMean) {
+    $('vardesc').innerHTML = `${escapeHtml(colLabel(col, sp))} per cell across the species in the group (from the strength with outlier values above Tukey’s outlier fence truncated). Group means are only available for strength. <code>${escapeHtml(col.id)}</code>`;
+  } else {
+    $('vardesc').innerHTML = `${escapeHtml(col.desc || col.label)} <code>${escapeHtml(col.id)}</code>`;
+  }
   recompute();
+}
+// grey out variables the current map doesn't have (group means only have strength)
+function syncVarAvailability() {
+  for (const [c, b] of Object.entries(varButtons)) b.disabled = !!current && !current.has(COL_BY_ID[c].k);
+  document.querySelectorAll('#vargrid .vl').forEach((l, i) => {
+    const r = buildVarGrid.rows[i], ids = [r.single, r.source, r.sink].filter(Boolean);
+    l.classList.toggle('off', !!current && !ids.some(c => current.has(COL_BY_ID[c].k)));
+  });
 }
 function toggleSourceSink() {
   const row = buildVarGrid.rows.find(r => r.source === state.col || r.sink === state.col);
@@ -1609,10 +1790,24 @@ function setColourMap(name) {
   if (lastLegend) drawLegend(...lastLegend);
 }
 
+// the group-mean colour scale (linear or Jenks) is only shown while a group mean is on the map
+function syncMeanScale() {
+  const sp = SP_BY_ID[state.species];
+  $('meanScale').hidden = !(sp && sp.isMean);
+}
+function syncScale() {
+  $('scaleHint').textContent = state.scale === 'jenks'
+    ? `Jenks natural breaks in ${JENKS_K} classes, calculated for each map from its own values. Each class gets one colour; the legend shows the class limits.`
+    : 'Colours run linearly from 0 to the highest mean. Applies to all group-mean maps.';
+}
 function buildDisplayControls() {
+  syncMeanScale();
+  makeSeg('scaleSeg', [['continuous', 'Linear', 'Colours run linearly from 0 to the highest value'], ['jenks', `Jenks (${JENKS_K} classes)`, 'Natural-breaks classes, one colour each']],
+    state.scale, v => { state.scale = v; syncScale(); recompute(); });
+  syncScale();
   makeSeg('baseSeg', Object.entries(BASEMAPS).filter(([, b]) => !b.hidden).map(([k, b]) => [k, b.label]), state.basemap, v => setBasemap(v));
   makeSeg('expAreaSeg', [['baltic', 'Whole Baltic'], ['view', 'Current view', 'Centred on what the map shows now']], state.exportArea, v => { state.exportArea = v; });
-  makeSeg('expLegSeg', [['on', 'With legend', 'Species name, legend and scale bar in the top-left corner'], ['off', 'Map only', 'No name, legend or scale bar']], state.exportLegend, v => { state.exportLegend = v; });
+  makeSeg('expLegSeg', [['on', 'Title + legend', 'Species name, legend and scale bar in the top-left corner'], ['notitle', 'Legend only', 'Legend and scale bar, without the species or group name'], ['off', 'Map only', 'No name, legend or scale bar']], state.exportLegend, v => { state.exportLegend = v; });
   makeSeg('expFmtSeg',[['png', 'PNG', 'Lossless – best for figures'], ['jpg', 'JPG', 'Smaller file']], state.exportFormat, v => { state.exportFormat = v; });
   makeSeg('expSizeSeg', [['1', '1×'], ['2', '2×'], ['3', '3× (print)']], state.exportScale, v => { state.exportScale = +v; updateExportHint(); });
   updateExportHint();
@@ -1690,12 +1885,15 @@ function decorateExport(ctx, m, W, H, sp, col) {
 
   // one box (top left, over Scandinavia): scientific name and common name, then legend and scale bar
   const d = DETAILS[sp.id] || {};
-  const nameFont = `italic 600 20px ${FONT}`, comFont = `14px ${FONT}`, maxTextW = 380;
+  // group means: plain (not italic) group name, "Group mean" below it
+  const nameFont = `${sp.isMean ? '' : 'italic '}600 20px ${FONT}`, comFont = `14px ${FONT}`, maxTextW = 380;
+  if (sp.isMean) d.common = 'Group mean';
   ctx.font = nameFont;
   // species pairs ("A b/C d") go on two lines when they are too wide
   const nameLines = ctx.measureText(sp.name).width > maxTextW && sp.name.includes('/')
     ? sp.name.split('/').map((s, i, a) => i < a.length - 1 ? s + '/' : s) : [sp.name];
-  const lines = [
+  const noTitle = state.exportLegend === 'notitle';
+  const lines = noTitle ? [] : [
     ...nameLines.map(text => ({ text, font: nameFont, h: 25 })),
     d.common ? { text: d.common, font: comFont, h: 19 } : null
   ].filter(Boolean);
@@ -1703,17 +1901,20 @@ function decorateExport(ctx, m, W, H, sp, col) {
   for (const l of lines) { ctx.font = l.font; tw = Math.max(tw, ctx.measureText(l.text).width); }
   const titleH = lines.reduce((s, l) => s + l.h, 0);
   const lw = Math.min(Math.max(260, Math.min(tw, maxTextW) + 28), W - 28), lh = 96;
-  const bx = 14, by = 14, bh = 8 + titleH + 8 + lh - 4;
+  const bx = 14, by = 14, bh = noTitle ? lh - 6 : 8 + titleH + 8 + lh - 4;
   box(bx, by, lw, bh);
   let ty = by + 8;
   for (const l of lines) { ty += l.h; ctx.font = l.font; ctx.fillStyle = C.text; ctx.fillText(l.text, bx + 14, ty - 5, lw - 28); }
 
   // legend + scale bar, below the names
-  const lx = bx, ly = ty + 4;
-  ctx.strokeStyle = '#b0b0b0'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(lx + 14, ly + 4.5); ctx.lineTo(lx + lw - 14, ly + 4.5); ctx.stroke();
+  // legend only: no names and no divider, the legend label moves to the top of the box
+  const lx = bx, ly = noTitle ? by - 6 : ty + 4;
+  if (!noTitle) {
+    ctx.strokeStyle = '#b0b0b0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx + 14, ly + 4.5); ctx.lineTo(lx + lw - 14, ly + 4.5); ctx.stroke();
+  }
   ctx.font = `600 14px ${FONT}`; ctx.fillStyle = C.text;
-  ctx.fillText(`${col.label}${col.unit ? ` (${col.unit})` : ''}`, lx + 14, ly + 22, lw - 28);
+  ctx.fillText(`${colLabel(col, sp)}${col.unit ? ` (${col.unit})` : ''}`, lx + 14, ly + 22, lw - 28);
   paintColourBar(ctx, lx + 14, ly + 30, lw - 28, C.muted, C.line);
   ctx.textBaseline = 'alphabetic';
   const sb = scaleBar(m, 110), sy = ly + 80;
@@ -1786,7 +1987,7 @@ async function exportImage() {
     if (!blob) throw new Error('the browser could not encode the image');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${sp.id.replace(/\./g, '_')}_${col.id}${state.exportLegend === 'off' ? '_map' : ''}.${jpg ? 'jpg' : 'png'}`;
+    a.download = `${sp.id.replace(/\./g, '_')}_${col.id}${state.exportLegend === 'off' ? '_map' : state.exportLegend === 'notitle' ? '_legend' : ''}.${jpg ? 'jpg' : 'png'}`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     window.CMAP.lastExport = { name: a.download, width: out.width, height: out.height, bytes: blob.size };
@@ -1802,6 +2003,7 @@ function copyLink() {
   const p = new URLSearchParams();
   p.set('sp', state.species); p.set('v', state.col); p.set('cm', state.cmap);
   if (state.reverse) p.set('rev', '1');
+  if (state.scale === 'jenks') p.set('sc', 'jenks');
   if (!BASEMAPS[state.basemap].hidden) p.set('bm', state.basemap);
   const c = map.getCenter();
   p.set('at', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom().toFixed(2)}`);
@@ -1854,11 +2056,12 @@ function hideHover() {
 function updateTip(h) {
   if (h < 0 || !current) { tip.hidden = true; return; }
   const col = COL_BY_ID[state.col], row = current.rowOf(h);
+  const sp = SP_BY_ID[current.id];
   if (row < 0) {
-    tip.innerHTML = `<div class="s">No data for this species</div><div class="s">Cell ${GRID.hexId[h]}</div>`;
+    tip.innerHTML = `<div class="s">${sp && sp.isMean ? 'No species of this group here' : 'No data for this species'}</div><div class="s">Cell ${GRID.hexId[h]}</div>`;
   } else {
     const v = current.values(col.k)[row];
-    tip.innerHTML = `<div class="v">${fmt(v, col.integer)}${col.unit ? ` <span class="s">${escapeHtml(col.unit)}</span>` : ''}</div><div class="s">${escapeHtml(col.label)} · cell ${GRID.hexId[h]}</div>`;
+    tip.innerHTML = `<div class="v">${fmt(v, col.integer)}${col.unit ? ` <span class="s">${escapeHtml(col.unit)}</span>` : ''}</div><div class="s">${escapeHtml(colLabel(col, sp))} · cell ${GRID.hexId[h]}</div>`;
   }
   tip.hidden = false;
   tipSize = null;
@@ -1883,11 +2086,13 @@ function renderCell() {
   const ll = [GRID.centre[h * 2], GRID.centre[h * 2 + 1]];
   let html = `<div class="ch"><b>Cell ${GRID.hexId[h]}</b><span>${ll[1].toFixed(3)}° N, ${ll[0].toFixed(3)}° E</span>${closeBtn}</div>`;
   if (row < 0) {
-    html += `<div class="pct">No data for <i>${escapeHtml(sp.name)}</i> in this cell.</div>`;
+    html += sp.isMean ? `<div class="pct">No ${sp.group === 'all' ? '' : escapeHtml(groupLabel(sp.group).toLowerCase()) + ' '}species in this cell.</div>`
+      : `<div class="pct">No data for <i>${escapeHtml(sp.name)}</i> in this cell.</div>`;
   } else {
     const val = id => { const c = COL_BY_ID[id]; if (!c) return ''; const v = current.values(c.k)[row]; return `<td class="${id === state.col ? 'cur' : ''}">${fmt(v, c.integer)}</td>`; };
     html += '<table><tr><th></th><th>Source</th><th>Sink</th></tr>';
     for (const r of buildVarGrid.rows) {
+      if (![r.single, r.source, r.sink].some(c => c && current.has(COL_BY_ID[c].k))) continue;   // group means: strength only
       const unit = COL_BY_ID[r.single || r.source || r.sink].unit;
       html += `<tr><td>${escapeHtml(r.label)}${unit ? ` (${escapeHtml(unit)})` : ''}</td>${r.single ? `${val(r.single)}<td></td>` : val(r.source) + val(r.sink)}</tr>`;
     }
@@ -1895,7 +2100,7 @@ function renderCell() {
     const col = COL_BY_ID[state.col], s = current.stats(col.k), v = current.values(col.k)[row];
     if (v === v && s.m > 1) {
       // share of the species' cells with a strictly lower value
-      html += `<div class="pct">${escapeHtml(col.label)}: higher than ${Math.round(s.bound(v, false) / s.m * 100)} % of this species’ cells.</div>`;
+      html += `<div class="pct">${escapeHtml(colLabel(col, sp))}: higher than ${Math.round(s.bound(v, false) / s.m * 100)} % of ${sp.isMean ? 'the cells on this map' : 'this species’ cells'}.</div>`;
     }
   }
   const wasHidden = el.hidden;
